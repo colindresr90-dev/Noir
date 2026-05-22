@@ -1,0 +1,6 @@
+{
+  "name": "Noir & Co. Luxury Barbershop",
+  "description": "A premium cinematic digital experience for a luxury grooming house and gentleman's club, accompanied by an elite creator portfolio showcase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
