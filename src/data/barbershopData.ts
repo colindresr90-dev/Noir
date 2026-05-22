@@ -147,7 +147,7 @@ export const galleryData = [
   },
   {
     id: "gal-4",
-    url: "https://images.unsplash.com/photo-1517832606589-7a598b647192?auto=format&fit=crop&q=80&w=600",
+    url: "/Hot Towel Steam Relaxation.png",
     title: "Hot Towel Steam Relaxation",
     tag: "Spa Aromatics"
   },
@@ -159,7 +159,7 @@ export const galleryData = [
   },
   {
     id: "gal-6",
-    url: "https://images.unsplash.com/photo-1512690936463-ded4a42b1f14?auto=format&fit=crop&q=80&w=600",
+    url: "/Scent Curations Oud Tobacco Leather.png",
     title: "Scent Curations: Oud & Tobacco Leather",
     tag: "Sensory Detail"
   }

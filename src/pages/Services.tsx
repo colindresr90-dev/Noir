@@ -1,329 +1,287 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { servicesData } from "../data/barbershopData";
 import { ServiceRitual } from "../types";
-import { Clock, Sparkles, Compass, Flame, ShieldAlert, Award, Coffee, GlassWater } from "lucide-react";
+import { Clock, Sparkles, Coffee, Flame, GlassWater, Plus, Minus, ArrowUpRight } from "lucide-react";
+import { useLanguage } from "../context/LanguageContext";
 
 interface ServicesProps {
   onSelectService: (service: ServiceRitual) => void;
 }
 
 export default function Services({ onSelectService }: ServicesProps) {
+  const { services, serviceImages, t } = useLanguage();
   const [activeCategory, setActiveCategory] = useState<"all" | "hair" | "beard" | "ritual" | "executive">("all");
-  const [hoveredSelf, setHoveredSelf] = useState<string | null>(null);
+  const [expandedService, setExpandedService] = useState<string | null>(null);
+  const [hoveredService, setHoveredService] = useState<string | null>(null);
 
   const categories = [
-    { id: "all", label: "The Catalog" },
-    { id: "hair", label: "Hair Sculpting" },
-    { id: "beard", label: "Beard Architecture" },
-    { id: "ritual", label: "Towel Shave Rituals" },
-    { id: "executive", label: "Executive Combos" },
+    { id: "all", label: t("services.catalog") },
+    { id: "hair", label: t("services.hair") },
+    { id: "beard", label: t("services.beard") },
+    { id: "ritual", label: t("services.ritual") },
+    { id: "executive", label: t("services.executive") },
   ];
 
-  // The premium ultimate ritual combo is spotlighted at the top of the menu!
-  const spotlightService = servicesData.find(s => s.id === "house-combo") || servicesData[4];
-
-  const filteredServices = servicesData.filter(s => {
-    // If we select all, we show everything.
+  const filteredServices = services.filter(s => {
     if (activeCategory === "all") return true;
     return s.category === activeCategory;
   });
 
+  // Get active visual metadata for the hovered or first available service in the category
+  const activeHoverId = hoveredService || expandedService || filteredServices[0]?.id || "house-combo";
+  const visualMeta = serviceImages[activeHoverId] || serviceImages["house-combo"];
+
+  const handleToggleExpand = (id: string, e: React.MouseEvent) => {
+    // If we click on the book button, don't toggle expand
+    const target = e.target as HTMLElement;
+    if (target.closest(".book-btn")) return;
+    
+    setExpandedService(prev => (prev === id ? null : id));
+  };
+
   return (
-    <div className="pt-28 md:pt-36 bg-[#0B0B0B] min-h-screen text-[#E7DCCB] selection:bg-[#8A5A3C] selection:text-white overflow-hidden pb-16">
-      
-      {/* 1. CINEMATIC EDITORIAL HERO BANNER */}
-      <section className="px-6 sm:px-8 lg:px-12 max-w-7xl mx-auto mb-20 relative z-10">
-        <div className="text-center max-w-3xl mx-auto space-y-4">
-          <motion.span 
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-[10px] sm:text-xs font-mono tracking-[0.3em] text-[#8A5A3C] uppercase block mb-2"
-          >
-            — the sacred craft of masculine restoration
-          </motion.span>
-          
-          <motion.h1 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.1 }}
-            className="font-serif text-4xl sm:text-5.5xl md:text-7xl text-[#E7DCCB] font-extralight tracking-tight italic leading-none"
-          >
-            The Curation Menu
-          </motion.h1>
-          
-          <motion.div 
-            initial={{ width: 0 }}
-            animate={{ width: 96 }}
-            transition={{ duration: 1, delay: 0.3 }}
-            className="h-[1.5px] bg-[#8A5A3C] mx-auto mt-6"
-          />
-          
-          <motion.p 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-            className="text-xs sm:text-sm text-white/50 leading-relaxed max-w-2xl mx-auto font-sans font-light pt-2"
-          >
-            Uncompromising straight razor draftsmanship, customized hair architecture, and volcanic steam treatments. Choose a singular ritual below or select an unhurried executive curation to reclaim your time.
-          </motion.p>
+    <div className="pt-28 md:pt-36 bg-bg-void min-h-screen text-text-primary selection:bg-accent selection:text-text-inverse overflow-hidden pb-24 relative">
+      {/* Editorial subtle light flares */}
+      <div className="absolute top-[15%] left-[-10%] w-[500px] h-[500px] rounded-full bg-accent/5 filter blur-[150px] pointer-events-none mix-blend-screen opacity-40" />
+      <div className="absolute bottom-[20%] right-[-10%] w-[500px] h-[500px] rounded-full bg-accent/3 filter blur-[150px] pointer-events-none mix-blend-screen opacity-30" />
+
+      {/* 1. CINEMATIC HEADER BLOCK */}
+      <section className="px-6 sm:px-10 lg:px-16 max-w-7xl mx-auto mb-16 relative z-10">
+        <div className="max-w-4xl space-y-4">
+          <span className="text-[10px] sm:text-xs font-mono tracking-[0.3em] text-accent uppercase block mb-1">
+            {t("services.tagline")}
+          </span>
+          <h1 className="font-serif text-4xl sm:text-6xl md:text-7.5xl text-text-primary font-extralight tracking-tight italic leading-none">
+            {t("services.title")}
+          </h1>
+          <p className="text-xs sm:text-sm text-text-secondary/50 leading-relaxed max-w-2xl font-sans font-light pt-4 border-t border-border-subtle mt-6">
+            {t("services.desc")}
+          </p>
         </div>
 
-        {/* Dynamic Navigational Filter Tabs */}
-        <motion.div 
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.5 }}
-          className="mt-14 flex flex-wrap justify-center gap-2 sm:gap-3 border-b border-[#231713]/35 pb-8 max-w-4xl mx-auto px-4"
-        >
-          {categories.map((cat) => (
+        {/* Inline Luxury Category Tab Indicators */}
+        <div className="mt-16 flex flex-wrap gap-x-8 gap-y-4 border-b border-border-subtle pb-6">
+          {categories.map((cat, idx) => (
             <button
               key={cat.id}
-              onClick={() => setActiveCategory(cat.id as any)}
-              className={`relative px-5 sm:px-7 py-3 rounded-full text-[10px] sm:text-xs font-mono uppercase tracking-widest transition-all duration-300 focus:outline-none cursor-pointer ${
-                activeCategory === cat.id
-                  ? "text-[#E7DCCB] bg-[#8A5A3C] shadow-lg shadow-[#8A5A3C]/10 border border-[#8A5A3C]/40"
-                  : "text-white/45 bg-white/[0.02] border border-white/5 hover:text-white hover:bg-white/10"
-              }`}
+              onClick={() => {
+                setActiveCategory(cat.id as any);
+                setExpandedService(null);
+              }}
+              className="relative py-2 text-[10px] sm:text-xs font-mono uppercase tracking-[0.25em] transition-colors cursor-pointer text-text-secondary/60 hover:text-text-primary"
             >
+              <span className="text-[9px] text-accent mr-2 font-light">0{idx + 1}</span>
               {cat.label}
+              {activeCategory === cat.id && (
+                <motion.div
+                  layoutId="activeCategoryMenuUnderline"
+                  className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-accent"
+                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                />
+              )}
             </button>
           ))}
-        </motion.div>
+        </div>
       </section>
 
-      {/* 2. THE SIGNATURE RITUAL SPOTLIGHT */}
-      {activeCategory === "all" && spotlightService && (
-        <section className="px-6 sm:px-8 lg:px-12 max-w-7xl mx-auto mb-24 relative">
-          <div className="absolute top-[20%] left-[-10%] w-[450px] h-[450px] rounded-full bg-[#8A5A3C]/5 filter blur-[150px] pointer-events-none mix-blend-screen opacity-50" />
+      {/* 2. DUAL-COLUMN EDITORIAL MENU LEDGER */}
+      <section className="px-6 sm:px-10 lg:px-16 max-w-7xl mx-auto relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           
-          <div className="border border-[#8A5A3C]/25 bg-gradient-to-br from-[#1B1714] via-[#120F0D] to-[#0B0B0B] rounded-3xl overflow-hidden p-8 sm:p-12 lg:p-16 relative">
-            
-            {/* Spotlight Banner Header */}
-            <div className="absolute top-0 left-12 right-12 h-[2.5px] bg-gradient-to-r from-transparent via-[#8A5A3C] to-transparent" />
-            
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-              
-              {/* Image & Atmosphere Graphic */}
-              <div className="lg:col-span-5 relative group">
-                <div className="absolute -inset-2 border border-[#8A5A3C]/20 rounded-2xl pointer-events-none transform translate-y-1.5 translate-x-1.5" />
-                <div className="aspect-[4/5] sm:aspect-[4/3] lg:aspect-[4/5] rounded-xl overflow-hidden bg-black relative shadow-2xl">
-                  <picture>
-                    <img
-                      src="https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&q=80&w=900"
-                      alt="Noir and Co custom service room leather and steam"
-                      className="w-full h-full object-cover filter brightness-[60%] saturate-[30%] contrast-[110%] group-hover:scale-103 transition-transform duration-[3000ms] ease-out"
-                    />
-                  </picture>
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#120F0D] via-transparent to-transparent opacity-80" />
-                  
-                  {/* Overlay sensory indicators */}
-                  <div className="absolute bottom-6 left-6 right-6 p-4 backdrop-blur-md bg-black/65 border border-white/5 rounded-xl">
-                    <span className="text-[9px] font-mono uppercase tracking-widest text-[#8A5A3C] block mb-1">Sensory Experience Context</span>
-                    <p className="font-serif italic text-xs text-white/70">Single-malt whiskey, dual warm oils, botanical volcanic stones.</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Textual Narrative Details */}
-              <div className="lg:col-span-7 space-y-6 text-left">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="px-3.5 py-1.5 bg-[#8A5A3C]/15 border border-[#8A5A3C]/30 rounded-full text-[9px] font-mono tracking-widest text-[#E7DCCB] uppercase flex items-center gap-1">
-                    <Sparkles className="h-3 w-3 text-[#E7DCCB]" /> House Masterpiece
-                  </span>
-                  <span className="text-xs font-mono text-white/30 uppercase tracking-wider">
-                    {spotlightService.category} curation
-                  </span>
-                </div>
-
-                <div>
-                  <h2 className="font-serif text-3xl sm:text-4.5xl text-[#E7DCCB] font-extralight tracking-tight leading-none italic uppercase">
-                    {spotlightService.name}
-                  </h2>
-                  <div className="h-[1px] w-20 bg-[#8A5A3C] my-4" />
-                </div>
-
-                <p className="text-sm sm:text-base text-[#E7DCCB]/80 leading-relaxed font-sans font-light italic">
-                  &ldquo;{spotlightService.description}&rdquo;
-                </p>
-
-                {/* Characteristics and values */}
-                <div className="grid grid-cols-2 gap-6 pt-3 border-t border-white/5">
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-mono text-[#8A5A3C] uppercase tracking-wider block">Duration Allocation</span>
-                    <p className="text-xs text-white/50 font-sans font-light flex items-center gap-1.5">
-                      <Clock className="h-3.5 w-3.5 text-[#8A5A3C]/60" /> {spotlightService.duration} Minutes of Respite
-                    </p>
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-mono text-[#8A5A3C] uppercase tracking-wider block">Patron Investment</span>
-                    <p className="text-sm text-[#E7DCCB] font-mono font-bold">
-                      ${spotlightService.price} <span className="text-[10px] font-mono text-white/30 tracking-normal font-light">USD (Inclusive)</span>
-                    </p>
-                  </div>
-                </div>
-
-                <div className="pt-6 border-t border-white/5 flex flex-col sm:flex-row gap-4 items-center">
-                  <button
-                    onClick={() => onSelectService(spotlightService)}
-                    className="w-full sm:w-auto px-10 py-4.5 bg-[#8A5A3C] hover:bg-[#a66d48] text-[#E7DCCB] text-xs font-mono uppercase tracking-[0.25em] transition-all rounded-lg shadow-xl cursor-pointer"
-                  >
-                    SELECT RITUAL & SECURE APPOINTMENT
-                  </button>
-                  <span className="text-xs font-mono text-white/35 uppercase tracking-wider italic">
-                    — Includes private decanter access
-                  </span>
-                </div>
-              </div>
-
+          {/* LEFT SIDE: RESTAURANT-STYLE PRICE LIST */}
+          <div className="lg:col-span-7 space-y-2">
+            <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.2em] text-accent pb-3 border-b border-border-subtle mb-6">
+              <span>{t("services.ledger_allocation")}</span>
+              <span>{t("services.ledger_price")}</span>
             </div>
-          </div>
-        </section>
-      )}
 
-      {/* 3. FLUID & COMPREHENSIVE SERVICE DIRECTORY */}
-      <section className="px-6 sm:px-8 lg:px-12 max-w-7xl mx-auto pb-24 relative z-10">
-        
-        {/* Dynamic header title based on state */}
-        <div className="flex items-center justify-between mb-10 pb-4 border-b border-[#231713]/20">
-          <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#8A5A3C]">
-            Showing {filteredServices.length} {activeCategory === "all" ? "Curated Selections" : `${activeCategory} Curations`}
-          </span>
-          <span className="text-[10px] font-mono text-white/20 select-none">
-            CURATED CATALOG • NOIR & CO
-          </span>
-        </div>
+            <div className="divide-y divide-border-subtle">
+              {filteredServices.map((service, index) => {
+                const isExpanded = expandedService === service.id;
+                const features = visualMeta.inclusions || [];
 
-        {/* The Grid - structured to avoid any container cuts off */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10">
-          <AnimatePresence mode="popLayout">
-            {filteredServices.map((service, index) => {
-              const isSpotlightHighlighted = service.id === "house-combo";
-              return (
-                <motion.div
-                  layout
-                  initial={{ opacity: 0, scale: 0.98, y: 15 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.96 }}
-                  transition={{ duration: 0.5, delay: index * 0.05 }}
-                  key={service.id}
-                  onMouseEnter={() => setHoveredSelf(service.id)}
-                  onMouseLeave={() => setHoveredSelf(null)}
-                  className={`group relative rounded-2xl p-8 sm:p-10 flex flex-col justify-between transition-all duration-500 overflow-hidden border min-h-[360px] ${
-                    isSpotlightHighlighted 
-                      ? "bg-gradient-to-b from-[#1E1714] to-[#120F0D] border-[#8A5A3C]/40 shadow-[0_12px_40px_rgba(138,90,60,0.12)]" 
-                      : "bg-[#131110] border-white/5 hover:border-[#8A5A3C]/35 hover:bg-[#181514]"
-                  }`}
-                >
-                  {/* Subtle inner linear gradient highlight */}
-                  <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.01] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
-
-                  {/* Feature Accent Flag */}
-                  {service.popular && (
-                    <div className="absolute top-0 right-8 -translate-y-1/2 bg-[#8A5A3C] text-[#E7DCCB] text-[8.5px] font-mono uppercase tracking-[0.2em] px-3 py-1 rounded-full shadow-lg flex items-center gap-1 border border-white/5">
-                      <Sparkles className="h-2.5 w-2.5" />
-                      Popular Ritual
-                    </div>
-                  )}
-
-                  <div className="space-y-6">
-                    {/* Header values */}
+                return (
+                  <div
+                    key={service.id}
+                    onMouseEnter={() => setHoveredService(service.id)}
+                    onMouseLeave={() => setHoveredService(null)}
+                    onClick={(e) => handleToggleExpand(service.id, e)}
+                    className="py-6 sm:py-8 cursor-pointer group transition-colors duration-300 hover:bg-white/[0.01]"
+                  >
+                    {/* Row Main Header */}
                     <div className="flex justify-between items-baseline gap-4">
-                      <span className="text-[9px] font-mono text-white/25 uppercase tracking-widest">
-                        0{index + 1} / {service.category} craft
-                      </span>
-                      <div className="font-mono text-lg text-[#E7DCCB] font-bold">
-                        ${service.price} <span className="text-[9px] text-white/30 font-light">USD</span>
+                      <div className="flex items-baseline gap-4 flex-1">
+                        <span className="text-xs font-mono text-text-muted/40 group-hover:text-accent transition-colors duration-300">
+                          0{index + 1}
+                        </span>
+                        <div className="flex flex-col">
+                          <h3 className="font-serif text-xl sm:text-2xl text-text-primary font-extralight italic tracking-tight group-hover:text-text-primary/95 transition-colors duration-300 flex items-center gap-2">
+                            {service.name}
+                            {service.popular && (
+                              <Sparkles className="h-3 w-3 text-accent animate-pulse" />
+                            )}
+                          </h3>
+                          <span className="text-[10px] font-mono text-text-muted uppercase tracking-widest mt-1">
+                            {service.duration} {t("services.ledger_mins")}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Spacer Dots */}
+                      <div className="hidden sm:block flex-1 border-b border-dashed border-border-subtle mx-4 self-center h-1" />
+
+                      {/* Price & Expand Indicator */}
+                      <div className="flex items-center gap-6">
+                        <span className="font-mono text-base sm:text-lg text-text-primary font-light">
+                          ${service.price}
+                        </span>
+                        <div className="h-8 w-8 rounded-none border border-border-subtle group-hover:border-accent/40 flex items-center justify-center transition-all">
+                          {isExpanded ? (
+                            <Minus className="h-3 w-3 text-text-secondary/60 group-hover:text-text-primary" />
+                          ) : (
+                            <Plus className="h-3 w-3 text-text-secondary/60 group-hover:text-text-primary" />
+                          )}
+                        </div>
                       </div>
                     </div>
 
-                    {/* Service Name */}
-                    <h3 className="font-serif text-2xl sm:text-2.5xl text-[#E7DCCB] font-extralight tracking-tight group-hover:text-white transition-colors duration-300">
-                      {service.name}
-                    </h3>
+                    {/* Expandable detailed description panel */}
+                    <AnimatePresence initial={false}>
+                      {isExpanded && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                          className="overflow-hidden"
+                        >
+                          <div className="pt-6 sm:pt-8 space-y-6">
+                            <p className="text-xs sm:text-sm text-text-secondary leading-relaxed font-sans font-light italic max-w-2xl">
+                              &ldquo;{service.description}&rdquo;
+                            </p>
 
-                    {/* Splitter */}
-                    <div className="h-[1px] w-12 bg-[#8A5A3C]/40" />
+                            {/* Bulleted luxury features */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-border-subtle">
+                              {serviceImages[service.id]?.inclusions.map((inc, i) => (
+                                <div key={i} className="flex items-center gap-2 text-[11px] font-sans text-text-muted">
+                                  <div className="h-1 w-1 bg-accent" />
+                                  <span>{inc}</span>
+                                </div>
+                              ))}
+                            </div>
 
-                    {/* Time breakdown inside box */}
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/[0.02] border border-white/5 rounded text-[9.5px] font-mono uppercase tracking-wider text-[#E7DCCB]/60">
-                      <Clock className="h-3 w-3 text-[#8A5A3C]" /> {service.duration} Minutes of Session time
-                    </div>
-
-                    {/* Beautiful, breathable narrative description */}
-                    <p className="text-xs sm:text-sm text-white/55 leading-relaxed font-sans font-light italic">
-                      &ldquo;{service.description}&rdquo;
-                    </p>
+                            {/* Booking Action inside row */}
+                            <div className="pt-6 flex flex-col sm:flex-row gap-4 items-center justify-between border-t border-border-subtle">
+                              <span className="text-[10px] font-mono text-text-muted/50 uppercase tracking-[0.2em] italic">
+                                {t("services.ledger_reserve")}
+                              </span>
+                              <button
+                                onClick={() => onSelectService(service)}
+                                className="book-btn w-full sm:w-auto px-8 py-3.5 bg-accent hover:bg-accent-hover text-text-inverse text-[10px] font-mono uppercase tracking-[0.25em] transition-all rounded-none cursor-pointer flex items-center justify-center gap-2"
+                              >
+                                {t("services.ledger_secure")}
+                                <ArrowUpRight className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
-
-                  {/* CTA Area */}
-                  <div className="pt-8 mt-6 border-t border-white/5 flex items-center justify-between gap-4">
-                    <button
-                      onClick={() => onSelectService(service)}
-                      className="px-6 py-3.5 bg-[#8A5A3C] hover:bg-[#a66d48] text-[#E7DCCB] text-[10px] font-mono uppercase tracking-[0.2em] transition-all rounded w-full sm:w-auto text-center cursor-pointer"
-                    >
-                      Book This Curation
-                    </button>
-                    <span className="hidden sm:inline-block text-[10px] font-mono text-white/25 tracking-widest group-hover:text-[#8A5A3C] transition-colors duration-300">
-                      CONFIRMED SEAT
-                    </span>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
-        </div>
-
-        {/* 4. COMPLIMENTARY EXPERIENTIAL STANDARDS */}
-        <div className="mt-32 border-t border-white/5 pt-20">
-          <div className="text-center max-w-xl mx-auto mb-16 space-y-2">
-            <span className="text-xs font-mono tracking-[0.25em] text-[#8A5A3C] uppercase block">
-              — standard provisions for all registered reservations
-            </span>
-            <h2 className="font-serif text-3xl sm:text-4xl text-[#E7DCCB] font-light italic">
-              Complimentary Patron Reserves
-            </h2>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-            
-            <div className="p-8 sm:p-10 rounded-2xl bg-[#131110] border border-white/5 hover:border-[#8A5A3C]/20 transition-all duration-400 group relative">
-              <div className="absolute top-6 right-6 text-white/5 font-mono text-4xl block font-extrabold select-none">I</div>
-              <div className="h-10 w-10 rounded-lg bg-[#8A5A3C]/10 border border-[#8A5A3C]/20 flex items-center justify-center mb-6 text-[#8A5A3C]">
-                <Coffee className="h-5 w-5" />
-              </div>
-              <h3 className="font-serif text-xl text-[#E7DCCB] italic mb-3">Single-Malt &amp; Roast Curation</h3>
-              <p className="text-xs text-white/45 leading-relaxed font-sans font-light">
-                All appointments include access to our complimentary single-malt decanter bar, vintage dry vermouth tonics, or custom double-espresso blends.
-              </p>
-            </div>
+          {/* RIGHT SIDE: STICKY CINEMATIC CANVAS (PREVIEW) */}
+          <div className="hidden lg:block lg:col-span-5 sticky top-32">
+            <div className="relative group">
+              {/* Asymmetric border coordinate */}
+              <div className="absolute -inset-3 border border-accent/15 rounded-none pointer-events-none transform translate-y-2 translate-x-2" />
+              
+              <div className="aspect-[3/4] bg-bg-carbon border border-border-default overflow-hidden relative">
+                
+                {/* Dynamic image fading */}
+                <AnimatePresence mode="wait">
+                  <motion.img
+                    key={activeHoverId}
+                    initial={{ opacity: 0, scale: 1.05 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.5, ease: "easeOut" }}
+                    src={visualMeta.url}
+                    alt="Noir & Co lookbook preview"
+                    className="w-full h-full object-cover filter grayscale contrast-110 sepia-[10%] brightness-[70%]"
+                  />
+                </AnimatePresence>
 
-            <div className="p-8 sm:p-10 rounded-2xl bg-[#131110] border border-white/5 hover:border-[#8A5A3C]/20 transition-all duration-400 group relative">
-              <div className="absolute top-6 right-6 text-white/5 font-mono text-4xl block font-extrabold select-none">II</div>
-              <div className="h-10 w-10 rounded-lg bg-[#8A5A3C]/10 border border-[#8A5A3C]/20 flex items-center justify-center mb-6 text-[#8A5A3C]">
-                <Flame className="h-5 w-5" />
-              </div>
-              <h3 className="font-serif text-xl text-[#E7DCCB] italic mb-3">Volcanic Double Steam</h3>
-              <p className="text-xs text-white/45 leading-relaxed font-sans font-light">
-                Every service features pre-shave steam manipulation and dual eucalyptus oil hot towels wrapped under light compression to trigger somatic serenity.
-              </p>
-            </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-80" />
 
-            <div className="p-8 sm:p-10 rounded-2xl bg-[#131110] border border-white/5 hover:border-[#8A5A3C]/20 transition-all duration-400 group relative col-span-1 sm:col-span-2 lg:col-span-1">
-              <div className="absolute top-6 right-6 text-white/5 font-mono text-4xl block font-extrabold select-none">III</div>
-              <div className="h-10 w-10 rounded-lg bg-[#8A5A3C]/10 border border-[#8A5A3C]/20 flex items-center justify-center mb-6 text-[#8A5A3C]">
-                <GlassWater className="h-5 w-5" />
+                {/* Info Coordinate overlay */}
+                <div className="absolute bottom-8 left-8 right-8 p-6 backdrop-blur-md bg-black/60 border border-border-subtle rounded-none space-y-3">
+                  <span className="text-[9px] font-mono uppercase tracking-[0.25em] text-accent block">
+                    {visualMeta.coordinates}
+                  </span>
+                  <div className="h-[1px] w-12 bg-accent" />
+                  <p className="font-serif italic text-xs text-text-secondary leading-relaxed font-light">
+                    {visualMeta.notes}
+                  </p>
+                </div>
               </div>
-              <h3 className="font-serif text-xl text-[#E7DCCB] italic mb-3">Rare Botanical Infusions</h3>
-              <p className="text-xs text-white/45 leading-relaxed font-sans font-light">
-                We utilize rare, zero-shine botanical oils sourced directly from Japanese tea trees and Italian bergamot peels to lock in optimal hair structure and scalp vigor.
-              </p>
             </div>
-
           </div>
+
+        </div>
+      </section>
+
+      {/* 3. COMPLIMENTARY EXPERIENTIAL STANDARDS */}
+      <section className="px-6 sm:px-10 lg:px-16 max-w-7xl mx-auto mt-32 border-t border-border-subtle pt-24 relative z-10">
+        <div className="text-center max-w-xl mx-auto mb-16 space-y-3">
+          <span className="text-[10px] font-mono tracking-[0.3em] text-accent uppercase block">
+            {t("services.reserves_title")}
+          </span>
+          <h2 className="font-serif text-3xl sm:text-4.5xl text-text-primary font-light italic leading-none">
+            {t("services.reserves_heading")}
+          </h2>
+          <div className="h-[1.5px] w-16 bg-accent mx-auto mt-4" />
         </div>
 
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+          
+          <div className="p-8 sm:p-10 rounded-none bg-gradient-to-b from-bg-carbon to-bg-void border border-border-subtle hover:border-accent/20 transition-all duration-400 group relative">
+            <div className="absolute top-6 right-6 text-white/5 font-mono text-4xl block font-extrabold select-none">I</div>
+            <div className="h-10 w-10 rounded-none bg-accent/10 border border-accent/20 flex items-center justify-center mb-6 text-accent">
+              <Coffee className="h-4 w-4" />
+            </div>
+            <h3 className="font-serif text-xl text-text-primary italic mb-3">{t("services.reserves_1_title")}</h3>
+            <p className="text-xs text-text-secondary/60 leading-relaxed font-sans font-light">
+              {t("services.reserves_1_desc")}
+            </p>
+          </div>
+
+          <div className="p-8 sm:p-10 rounded-none bg-gradient-to-b from-bg-carbon to-bg-void border border-border-subtle hover:border-accent/20 transition-all duration-400 group relative">
+            <div className="absolute top-6 right-6 text-white/5 font-mono text-4xl block font-extrabold select-none">II</div>
+            <div className="h-10 w-10 rounded-none bg-accent/10 border border-accent/20 flex items-center justify-center mb-6 text-accent">
+              <Flame className="h-4 w-4" />
+            </div>
+            <h3 className="font-serif text-xl text-text-primary italic mb-3">{t("services.reserves_2_title")}</h3>
+            <p className="text-xs text-text-secondary/60 leading-relaxed font-sans font-light">
+              {t("services.reserves_2_desc")}
+            </p>
+          </div>
+
+          <div className="p-8 sm:p-10 rounded-none bg-gradient-to-b from-bg-carbon to-bg-void border border-border-subtle hover:border-accent/20 transition-all duration-400 group relative col-span-1 sm:col-span-2 lg:col-span-1">
+            <div className="absolute top-6 right-6 text-white/5 font-mono text-4xl block font-extrabold select-none">III</div>
+            <div className="h-10 w-10 rounded-none bg-accent/10 border border-accent/20 flex items-center justify-center mb-6 text-accent">
+              <GlassWater className="h-4 w-4" />
+            </div>
+            <h3 className="font-serif text-xl text-text-primary italic mb-3">{t("services.reserves_3_title")}</h3>
+            <p className="text-xs text-text-secondary/60 leading-relaxed font-sans font-light">
+              {t("services.reserves_3_desc")}
+            </p>
+          </div>
+
+        </div>
       </section>
     </div>
   );

@@ -1,152 +1,309 @@
-import React from "react";
-import { motion } from "motion/react";
-import { Coffee, Flame, Shield, Users, Sparkles, Star } from "lucide-react";
+import React, { useEffect, useRef } from "react";
+import { Coffee, Flame, Shield, Users, Sparkles, Award } from "lucide-react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import SplitType from "split-type";
+import ShaderBackground from "../components/ShaderBackground";
+import { useLanguage } from "../context/LanguageContext";
 
-export default function About() {
+// Register ScrollTrigger plugin
+gsap.registerPlugin(ScrollTrigger);
+
+interface AboutProps {
+  setCurrentPage?: (page: string) => void;
+}
+
+export default function About({ setCurrentPage }: AboutProps) {
+  const { t } = useLanguage();
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
+  const subtitleRef = useRef<HTMLSpanElement | null>(null);
+  const descRef = useRef<HTMLParagraphElement | null>(null);
+
+  useEffect(() => {
+    // 1. Split text animations for title
+    let split: SplitType | null = null;
+    if (titleRef.current) {
+      split = new SplitType(titleRef.current, { types: "lines,words" });
+      
+      split.lines?.forEach((line) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "split-line overflow-hidden py-1";
+        line.parentNode?.insertBefore(wrapper, line);
+        wrapper.appendChild(line);
+      });
+
+      gsap.fromTo(
+        split.words,
+        { yPercent: 100, rotateX: -10, opacity: 0 },
+        {
+          yPercent: 0,
+          rotateX: 0,
+          opacity: 1,
+          stagger: 0.03,
+          duration: 1.2,
+          ease: "power4.out",
+          delay: 0.1,
+        }
+      );
+    }
+
+    gsap.fromTo(
+      [subtitleRef.current, descRef.current],
+      { opacity: 0, y: 15 },
+      {
+        opacity: 1,
+        y: 0,
+        stagger: 0.15,
+        duration: 1.0,
+        ease: "power3.out",
+        delay: 0.5,
+      }
+    );
+
+    // 2. Parallax scroll effect for Mayfair Flagship portrait image
+    const parallaxImg = document.querySelector(".about-parallax-img");
+    if (parallaxImg) {
+      gsap.fromTo(
+        parallaxImg,
+        { yPercent: -8 },
+        {
+          yPercent: 8,
+          ease: "none",
+          scrollTrigger: {
+            trigger: ".about-parallax-container",
+            start: "top bottom",
+            end: "bottom top",
+            scrub: true,
+          },
+        }
+      );
+    }
+
+    // 3. Stagger reveal for narrative blocks
+    const narrativeBlocks = gsap.utils.toArray(".narrative-block");
+    if (narrativeBlocks.length > 0) {
+      gsap.fromTo(
+        narrativeBlocks,
+        { opacity: 0, y: 30 },
+        {
+          opacity: 1,
+          y: 0,
+          stagger: 0.15,
+          duration: 1.0,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: ".narrative-container",
+            start: "top 78%",
+          },
+        }
+      );
+    }
+
+    // 4. Stagger reveal for values cards
+    const valueCards = gsap.utils.toArray(".about-value-card");
+    if (valueCards.length > 0) {
+      gsap.fromTo(
+        valueCards,
+        { opacity: 0, y: 40 },
+        {
+          opacity: 1,
+          y: 0,
+          stagger: 0.15,
+          duration: 1.0,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: ".about-value-grid",
+            start: "top 80%",
+          },
+        }
+      );
+    }
+
+    return () => {
+      if (split) split.revert();
+      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+    };
+  }, []);
+
   return (
-    <div className="pt-28 md:pt-36 bg-[#0B0B0B] min-h-screen">
-      {/* Editorial Origin Title */}
-      <section className="px-6 sm:px-8 lg:px-12 max-w-7xl mx-auto mb-20">
+    <div className="pt-32 md:pt-40 bg-bg-void min-h-screen text-text-primary selection:bg-accent selection:text-text-inverse overflow-hidden pb-24 relative">
+      
+      {/* WebGL liquid-gold/carbon noise background */}
+      <div className="absolute inset-0 h-[60vh] overflow-hidden pointer-events-none z-0">
+        <ShaderBackground />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent to-bg-void" />
+      </div>
+
+      {/* Decorative ambient shadows */}
+      <div className="absolute top-[10%] left-[-15%] w-[600px] h-[600px] rounded-full bg-accent-ghost/15 filter blur-[180px] pointer-events-none mix-blend-screen z-0" />
+      <div className="absolute bottom-[20%] right-[-15%] w-[500px] h-[500px] rounded-full bg-accent-ghost/10 filter blur-[150px] pointer-events-none mix-blend-screen z-0" />
+
+      {/* 1. EDITORIAL ORIGIN TITLE */}
+      <section className="px-6 sm:px-8 lg:px-12 max-w-7xl mx-auto mb-20 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-baseline">
-          <div className="lg:col-span-5">
-            <span className="text-xs font-mono tracking-[0.3em] text-[#8A5A3C] uppercase block mb-3">
-              established in mayfair, ldn
+          <div className="lg:col-span-6 space-y-4">
+            <span 
+              ref={subtitleRef}
+              className="text-[10px] sm:text-xs font-mono tracking-[0.35em] text-accent uppercase block"
+            >
+              {t("about.subtitle")}
             </span>
-            <h1 className="font-serif text-4xl sm:text-5.5xl md:text-6.5xl text-[#E7DCCB] font-extralight tracking-tight italic leading-none">
-              Confidence, <br />Quiet Luxury, <br />Organic Calm.
+            <h1 
+              ref={titleRef}
+              className="font-serif text-4xl sm:text-5.5xl md:text-6.5xl text-text-primary font-extralight tracking-tight italic leading-tight pb-2"
+            >
+              {t("about.title").split(", ").map((part, index, arr) => (
+                <React.Fragment key={index}>
+                  {part}{index < arr.length - 1 ? <>, <br /></> : ""}
+                </React.Fragment>
+              ))}
             </h1>
           </div>
-          <div className="lg:col-span-7">
-            <p className="text-sm sm:text-base text-white/50 leading-relaxed font-sans font-light">
-              Noir &amp; Co. was born from a simple grievance: the erosion of slow hospitality. As commercial barbershops turned into rapid, loud, assembly-line shops churning out cookie-cutter templates, we chose the reverse. We designed a private sanctuary built around absolute presence.
+          <div className="lg:col-span-6">
+            <p 
+              ref={descRef}
+              className="text-xs sm:text-sm text-text-secondary leading-relaxed font-sans font-light"
+            >
+              {t("about.desc")}
             </p>
           </div>
         </div>
-        <div className="h-[1px] w-full bg-[#231713]/30 mt-16" />
+        <div className="h-[1px] w-full bg-border-subtle mt-16" />
       </section>
 
-      {/* Origin Story with Big Image Column Layout */}
-      <section className="px-6 sm:px-8 lg:px-12 max-w-7xl mx-auto py-12">
+      {/* 2. ORIGIN STORY WITH PORTRAIT BLOCK */}
+      <section className="px-6 sm:px-8 lg:px-12 max-w-7xl mx-auto py-12 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 items-center">
+          
           {/* Visual Portrait */}
-          <div className="lg:col-span-6 relative h-[450px] sm:h-[600px] rounded-3xl overflow-hidden shadow-2xl">
+          <div className="lg:col-span-6 relative h-[450px] sm:h-[600px] rounded-none overflow-hidden shadow-md border border-border-subtle group about-parallax-container">
             <img
               src="https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&q=80&w=800"
               alt="Artisanal Heritage Studio"
-              className="w-full h-full object-cover filter brightness-[70%] saturate-[35%] contrast-[110%]"
+              className="w-full h-full object-cover filter grayscale contrast-115 brightness-[70%] group-hover:scale-105 group-hover:grayscale-0 transition-all duration-[1200ms] about-parallax-img scale-110"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-            <div className="absolute bottom-8 left-8 right-8 p-6 bg-black/40 backdrop-blur-md rounded-2xl border border-white/5">
-              <span className="text-[10px] uppercase font-mono tracking-widest text-[#8A5A3C] block mb-1">
-                Mayfair Flagship
+            <div className="absolute inset-0 bg-gradient-to-t from-bg-void/90 via-transparent to-transparent pointer-events-none" />
+            <div className="absolute bottom-8 left-8 right-8 p-6 bg-bg-carbon/60 backdrop-blur-md rounded-none border border-border-subtle z-10">
+              <span className="text-[10px] uppercase font-mono tracking-widest text-accent block mb-1">
+                {t("about.flagship_title")}
               </span>
-              <p className="font-serif text-sm text-[white]/70 font-light italic">
-                "Unlocking the restorative power of precision grooming is an art requiring silence and deliberation."
+              <p className="font-serif text-xs sm:text-sm text-text-primary/75 font-light italic">
+                {t("about.flagship_quote")}
               </p>
             </div>
           </div>
 
-          {/* Narrative Text */}
-          <div className="lg:col-span-6 space-y-8">
-            <div>
-              <span className="text-xs font-mono tracking-[0.2em] text-[#8A5A3C] uppercase block mb-2">
-                01 — THE COGNAC &amp; WHISKEY RESERVES
+          {/* Narrative Text Column */}
+          <div className="lg:col-span-6 space-y-10 narrative-container">
+            <div className="space-y-3 narrative-block">
+              <span className="text-[10px] font-mono tracking-[0.2em] text-accent uppercase block">
+                {t("about.n1_num")}
               </span>
-              <h2 className="font-serif text-2.5xl sm:text-3.5xl text-[#E7DCCB] font-light leading-tight">
-                An Unhurried Welcome
+              <h2 className="font-serif text-2xl sm:text-3xl text-text-primary font-light leading-tight italic">
+                {t("about.n1_title")}
               </h2>
-              <p className="text-xs sm:text-sm text-white/60 leading-relaxed font-light mt-4">
-                We believe the ritual begins the moment you step off the Bruton Place cobbles. Rather than waiting in a crowded anteroom, you are ushered to our leather conservatory. There, you enjoy curated vintage single-malt decanters, organic hand-ground espressos, or local cold tonics entirely on the house.
+              <p className="text-xs sm:text-sm text-text-secondary leading-relaxed font-sans font-light">
+                {t("about.n1_desc")}
               </p>
             </div>
 
-            <div>
-              <span className="text-xs font-mono tracking-[0.2em] text-[#8A5A3C] uppercase block mb-2">
-                02 — PHYSIOLOGICAL RESTORATION
+            <div className="space-y-3 narrative-block">
+              <span className="text-[10px] font-mono tracking-[0.2em] text-accent uppercase block">
+                {t("about.n2_num")}
               </span>
-              <h2 className="font-serif text-2.5xl sm:text-3.5xl text-[#E7DCCB] font-light leading-tight">
-                Hot Toweling and Vagus Calm
+              <h2 className="font-serif text-2xl sm:text-3xl text-text-primary font-light leading-tight italic">
+                {t("about.n2_title")}
               </h2>
-              <p className="text-xs sm:text-sm text-white/60 leading-relaxed font-light mt-4">
-                Our signature straight razor passes are always preceded by two cycles of essential lavender and eucalyptus steam toweling. This isn't merely to soften hair whiskers; it provides a direct signal to your parasympathetic system. When combined with our cold-stone facial massage, the heart rate slows, skin irritation vanishes, and deeper focus returns.
+              <p className="text-xs sm:text-sm text-text-secondary leading-relaxed font-sans font-light">
+                {t("about.n2_desc")}
               </p>
             </div>
 
-            <div>
-              <span className="text-xs font-mono tracking-[0.2em] text-[#8A5A3C] uppercase block mb-2">
-                03 — ARCHITECTURAL SYMMETRY
+            <div className="space-y-3 narrative-block">
+              <span className="text-[10px] font-mono tracking-[0.2em] text-accent uppercase block">
+                {t("about.n3_num")}
               </span>
-              <h2 className="font-serif text-2.5xl sm:text-3.5xl text-[#E7DCCB] font-light leading-tight">
-                No Quick Clippers. Ever.
+              <h2 className="font-serif text-2xl sm:text-3xl text-text-primary font-light leading-tight italic">
+                {t("about.n3_title")}
               </h2>
-              <p className="text-xs sm:text-sm text-white/60 leading-relaxed font-light mt-4">
-                Our stylists work with premium carbon scissor shears and weighted solid straight edges. We refuse the generic speed of buzzing mechanical hums. This results in a hair perimeter that grows out naturally and seamlessly, maintaining its elegant structural silhouette weeks after your visit.
+              <p className="text-xs sm:text-sm text-text-secondary leading-relaxed font-sans font-light">
+                {t("about.n3_desc")}
               </p>
             </div>
           </div>
+
         </div>
       </section>
 
-      {/* Brand Values Highlights */}
-      <section className="bg-[#120F0D] border-t border-[#231713]/30 py-24 mt-20">
+      {/* 3. BRAND VALUES HIGHLIGHTS */}
+      <section className="bg-bg-carbon border-t border-border-subtle py-24 mt-20 relative z-10 noise-overlay">
         <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-          <div className="text-center max-w-xl mx-auto mb-16">
-            <span className="text-xs font-mono tracking-[0.3em] text-[#8A5A3C] uppercase block mb-3">
-              our underlying code
+          
+          <div className="text-center max-w-xl mx-auto mb-16 space-y-2">
+            <span className="text-[10px] font-mono tracking-[0.3em] text-accent uppercase block">
+              {t("about.code_subtitle")}
             </span>
-            <h2 className="font-serif text-3xl sm:text-4xl text-[#E7DCCB] font-light">
-              Crafted Conventions
+            <h2 className="font-serif text-3xl text-text-primary font-light italic">
+              {t("about.code_title")}
             </h2>
-            <div className="h-[1px] w-12 bg-[#8A5A3C] mx-auto mt-4" />
+            <div className="h-[1px] w-12 bg-border-accent mx-auto mt-4" />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <div className="bg-black/45 border border-[#2B1D16]/20 p-8 rounded-2xl">
-              <span className="text-xs font-mono text-[#8A5A3C] block mb-2">I. SILENT SESSIONS WELCOME</span>
-              <h3 className="font-serif text-2xl text-[#E7DCCB] font-light mb-4">Quiet Respite</h3>
-              <p className="text-xs text-white/50 leading-relaxed font-light font-sans">
-                Upon booking or arriving, patrons can request a "Silent Session." Your stylist will coordinate the service with maximum focus and zero conversational obligations, allowing you to read or think in deep peace.
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 about-value-grid">
+            
+            <div className="bg-bg-void/40 border border-border-subtle p-8 rounded-none space-y-4 hover:border-border-accent transition-colors duration-300 about-value-card">
+              <span className="text-[10px] font-mono text-accent block">{t("about.v1_num")}</span>
+              <h3 className="font-serif text-xl text-text-primary font-light">{t("about.v1_title")}</h3>
+              <p className="text-xs text-text-secondary leading-relaxed font-sans font-light">
+                {t("about.v1_desc")}
               </p>
             </div>
 
-            <div className="bg-black/45 border border-[#2B1D16]/20 p-8 rounded-2xl">
-              <span className="text-xs font-mono text-[#8A5A3C] block mb-2">II. EXQUISITE CURATED AUDIO</span>
-              <h3 className="font-serif text-2xl text-[#E7DCCB] font-light mb-4">Ambiance over Noise</h3>
-              <p className="text-xs text-white/50 leading-relaxed font-light font-sans">
-                We design our acoustic layout with the same scrutiny as our cutting shears. Expect beautiful modal jazz, classic warm blues recordings, and atmospheric ambient echoes played through custom tube preamp speakers.
+            <div className="bg-bg-void/40 border border-border-subtle p-8 rounded-none space-y-4 hover:border-border-accent transition-colors duration-300 about-value-card">
+              <span className="text-[10px] font-mono text-accent block">{t("about.v2_num")}</span>
+              <h3 className="font-serif text-xl text-text-primary font-light">{t("about.v2_title")}</h3>
+              <p className="text-xs text-text-secondary leading-relaxed font-sans font-light">
+                {t("about.v2_desc")}
               </p>
             </div>
 
-            <div className="bg-black/45 border border-[#2B1D16]/20 p-8 rounded-2xl">
-              <span className="text-xs font-mono text-[#8A5A3C] block mb-2">III. RIGOROUS PURITY</span>
-              <h3 className="font-serif text-2xl text-[#E7DCCB] font-light mb-4">Artisanal Aromas</h3>
-              <p className="text-xs text-white/50 leading-relaxed font-light font-sans">
-                All skincare preps, styling waxes, and cleaning clays are derived from organic botanical structures. Free of parabens, synthetic sulphates, or intrusive artificial perfumes — we formulate using clean amber sandalwood and natural tobacco.
+            <div className="bg-bg-void/40 border border-border-subtle p-8 rounded-none space-y-4 hover:border-border-accent transition-colors duration-300 about-value-card">
+              <span className="text-[10px] font-mono text-accent block">{t("about.v3_num")}</span>
+              <h3 className="font-serif text-xl text-text-primary font-light">{t("about.v3_title")}</h3>
+              <p className="text-xs text-text-secondary leading-relaxed font-sans font-light">
+                {t("about.v3_desc")}
               </p>
             </div>
+
           </div>
         </div>
       </section>
 
-      {/* Interactive CTA to get closer */}
-      <section className="py-28 text-center px-6 max-w-3xl mx-auto">
-        <Flame className="h-8 w-8 text-[#8A5A3C] mx-auto mb-6 stroke-[1.25]" />
-        <h2 className="font-serif text-3xl sm:text-4.5xl text-[#E7DCCB] font-light leading-tight mb-6">
-          Ready to Recalibrate?
+      {/* 4. CALL TO ACTION */}
+      <section className="py-28 text-center px-6 max-w-3xl mx-auto z-10 relative space-y-6">
+        <div className="flex justify-center mb-2">
+          <div className="h-12 w-12 bg-accent-ghost border border-border-accent flex items-center justify-center rounded-none text-accent">
+            <Flame className="h-5.5 w-5.5 stroke-[1]" />
+          </div>
+        </div>
+        <h2 className="font-serif text-3xl sm:text-4.5xl text-text-primary font-light leading-tight italic">
+          {t("about.recalibrate_title")}
         </h2>
-        <p className="text-xs sm:text-sm text-white/50 leading-relaxed font-light mb-8">
-          Step away from high-turnover shops and discover premium, customized grooming. We reserve slots intentionally to ensure supreme unhurried focus.
+        <p className="text-xs sm:text-sm text-text-secondary leading-relaxed font-sans font-light max-w-xl mx-auto">
+          {t("about.recalibrate_desc")}
         </p>
         <button
           onClick={() => {
-            const el = document.getElementById("reserve-section");
-            el?.scrollIntoView({ behavior: "smooth" });
+            if (setCurrentPage) {
+              setCurrentPage("booking");
+            }
           }}
-          className="px-10 py-4 bg-[#8A5A3C] hover:bg-[#a66d48] border border-[#8A5A3C]/30 text-[#E7DCCB] text-xs font-mono uppercase tracking-[0.2em] rounded transition-all shadow-xl"
+          className="px-10 py-4 bg-accent hover:bg-accent-hover text-text-inverse text-xs font-mono uppercase tracking-[0.25em] rounded-none transition-all duration-300 shadow-md cursor-pointer"
         >
-          Book An Appointment
+          {t("about.recalibrate_btn")}
         </button>
       </section>
+
     </div>
   );
 }
